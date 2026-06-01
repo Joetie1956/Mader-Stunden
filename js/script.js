@@ -125,7 +125,7 @@ function parseGermanDateToDate(ddmmyyyy) {
 
 function isStatusDay(ortAbfahrt) {
   const s = (ortAbfahrt || "").trim().toLowerCase();
-  return ["urlaub", "krank", "abbummeln", "feiertag"].includes(s);
+  return ["urlaub", "Arzt", "krank", "abbummeln", "feiertag"].includes(s);
 }
 
 // ===================== Navigation (Pages) =====================
