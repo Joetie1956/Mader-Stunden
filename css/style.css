@@ -369,14 +369,22 @@ td:last-child{ text-align:center; }
   flex-wrap: wrap;
 }
 
-.logo {
-  margin-top: 8px;
-  margin-bottom: -70px;
+/* ===== Kopfbereich kompakter ===== */
+
+
+
+.logo-mader {
+  margin-top: 0;
+  margin-bottom: -50px;
 }
 
-h1 {
+.app-title {
   margin-top: 0;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
+}
+
+.top-nav {
+  margin-top: 0;
 }
 
 
