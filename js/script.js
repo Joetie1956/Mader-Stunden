@@ -128,6 +128,10 @@ function durationToMinutes(value) {
   return 0;
 }
 
+function stundenAnzeigeMinuten(value) {
+  return formatMinutes(durationToMinutes(value));
+}
+
 function formatNumberDE(value) {
   const num = typeof value === "number" ? value : parseFloat(String(value).replace(",", "."));
   if (Number.isNaN(num)) return "0,00";
@@ -570,10 +574,10 @@ function aktualisiereTabelleUndSummen() {
       <td>${e.ortAnkunft || ""}</td>
       <td>${e.von || ""}</td>
       <td>${e.bis || ""}</td>
-      <td>${e.std || ""}</td>
-      <td>${e.weStd || ""}</td>
+      <td>${stundenAnzeigeMinuten(e.std)}</td>
+      <td>${stundenAnzeigeMinuten(e.weStd)}</td>
       <td>${e.pause || ""}</td>
-      <td>${e.nachtStd || ""}</td>
+      <td>${stundenAnzeigeMinuten(e.nachtStd)}</td>
       <td>${e.spesen || ""}</td>
       <td></td>
     `;
