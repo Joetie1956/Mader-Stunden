@@ -95,6 +95,39 @@ function overlapMinutes(aStart, aEnd, bStart, bEnd) {
   return Math.max(0, end - start);
 }
 
+function formatMinutes(minuten) {
+  const gesamtMinuten = Math.max(0, Math.round(Number(minuten) || 0));
+  const stunden = Math.floor(gesamtMinuten / 60);
+  const minutenRest = gesamtMinuten % 60;
+
+  return `${stunden} Std ${String(minutenRest).padStart(2, "0")} Min`;
+}
+
+function durationToMinutes(value) {
+  if (!value) return 0;
+
+  const s = String(value).trim();
+
+  // Neues Format: "4 Std 50 Min"
+  const match = s.match(/(\d+)\s*Std\s*(\d+)\s*Min/i);
+
+  if (match) {
+    const stunden = parseInt(match[1], 10) || 0;
+    const minuten = parseInt(match[2], 10) || 0;
+
+    return stunden * 60 + minuten;
+  }
+
+  // Altes Format: "4,83"
+  const dezimal = parseFloat(s.replace(",", "."));
+
+  if (!Number.isNaN(dezimal)) {
+    return Math.round(dezimal * 60);
+  }
+
+  return 0;
+}
+
 function formatNumberDE(value) {
   const num = typeof value === "number" ? value : parseFloat(String(value).replace(",", "."));
   if (Number.isNaN(num)) return "0,00";
@@ -328,15 +361,20 @@ function berechne() {
   gesamtMin = Math.max(0, gesamtMin - pauseMin);
 
   const gesamtStd = gesamtMin / 60;
-  stdFeld.value = formatNumberDE(gesamtStd);
+ stdFeld.value = formatMinutes(gesamtMin);
 
-  let weStd = 0;
-  if (datumISO) {
-    const [y, m, d] = datumISO.split("-").map(Number);
-    const dow = new Date(y, m - 1, d).getDay();
-    if (dow === 0 || dow === 6) weStd = gesamtStd;
+ let weMin = 0;
+
+if (datumISO) {
+  const [y, m, d] = datumISO.split("-").map(Number);
+  const dow = new Date(y, m - 1, d).getDay();
+
+  if (dow === 0 || dow === 6) {
+    weMin = gesamtMin;
   }
-  weStdFeld.value = formatNumberDE(weStd);
+}
+
+weStdFeld.value = formatMinutes(weMin);
 
   // Nachtstunden 23–06 (mind. 2h)
   const arbeitStart = vonMin;
@@ -347,9 +385,11 @@ function berechne() {
   nachtMin += overlapMinutes(arbeitStart, arbeitEnde, 0, 6 * 60);
   nachtMin += overlapMinutes(arbeitStart, arbeitEnde, 24 * 60, 24 * 60 + 6 * 60);
 
-  let nachtStd = nachtMin / 60;
-  if (nachtStd < 2) nachtStd = 0;
-  nachtStdFeld.value = formatNumberDE(nachtStd);
+  if (nachtMin < 120) {
+  nachtMin = 0;
+}
+
+nachtStdFeld.value = formatMinutes(nachtMin);
 
   // Spesenberechnung
 let spesen = 0;
@@ -499,18 +539,28 @@ function eintraegeLeeren() {
 function aktualisiereTabelleUndSummen() {
   const tbody = document.querySelector("#monatsTabelle tbody");
   if (!tbody) return;
+
   tbody.innerHTML = "";
 
-  let sumStd = 0, sumWe = 0, sumNacht = 0, sumSpesen = 0;
+  let sumStdMin = 0;
+  let sumWeMin = 0;
+  let sumNachtMin = 0;
+  let sumSpesen = 0;
 
   eintraege.forEach((e, index) => {
     const tr = document.createElement("tr");
 
-    sumStd += parseFloat((e.std || "0").replace(",", ".")) || 0;
-    sumWe += parseFloat((e.weStd || "0").replace(",", ".")) || 0;
-    sumNacht += parseFloat((e.nachtStd || "0").replace(",", ".")) || 0;
+    // Stunden jetzt minutengenau summieren
+    sumStdMin += durationToMinutes(e.std);
+    sumWeMin += durationToMinutes(e.weStd);
+    sumNachtMin += durationToMinutes(e.nachtStd);
 
-    const sp = String(e.spesen || "0").replace("€", "").replace(" ", "").replace(",", ".");
+    // Spesen weiter normal als Zahl
+    const sp = String(e.spesen || "0")
+      .replace("€", "")
+      .replace(" ", "")
+      .replace(",", ".");
+
     sumSpesen += parseFloat(sp) || 0;
 
     tr.innerHTML = `
@@ -527,21 +577,30 @@ function aktualisiereTabelleUndSummen() {
       <td>${e.spesen || ""}</td>
       <td></td>
     `;
+
     const td = tr.lastElementChild;
+
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn-danger small";
     btn.textContent = "Löschen";
     btn.addEventListener("click", () => eintragLoeschen(index));
-    td.appendChild(btn);
 
+    td.appendChild(btn);
     tbody.appendChild(tr);
   });
 
-  document.getElementById("sumStd").textContent = formatNumberDE(sumStd);
-  document.getElementById("sumWeStd").textContent = formatNumberDE(sumWe);
-  document.getElementById("sumNachtStd").textContent = formatNumberDE(sumNacht);
-  document.getElementById("sumSpesen").textContent = formatNumberDE(sumSpesen);
+  document.getElementById("sumStd").textContent =
+    formatMinutes(sumStdMin);
+
+  document.getElementById("sumWeStd").textContent =
+    formatMinutes(sumWeMin);
+
+  document.getElementById("sumNachtStd").textContent =
+    formatMinutes(sumNachtMin);
+
+  document.getElementById("sumSpesen").textContent =
+    formatNumberDE(sumSpesen);
 }
 
 // ===================== CSV Export =====================
@@ -575,12 +634,27 @@ function csvExport() {
 
   const BOM = "\uFEFF";
   eintraege.forEach((e) => {
-    const spesenClean = String(e.spesen || "").replace("€", "").trim();
-    csv += [
-      e.tag, e.datum, e.ortAbfahrt, e.ortAnkunft, e.von, e.bis,
-      e.std, e.weStd, e.pause, e.nachtStd, spesenClean
-    ].join(";") + "\r\n";
-  });
+  const spesenClean = String(e.spesen || "").replace("€", "").trim();
+
+  // Anzeige "4 Std 50 Min" für Excel wieder in Dezimalstunden umwandeln
+  const stdExcel = formatNumberDE(durationToMinutes(e.std) / 60);
+  const weStdExcel = formatNumberDE(durationToMinutes(e.weStd) / 60);
+  const nachtStdExcel = formatNumberDE(durationToMinutes(e.nachtStd) / 60);
+
+  csv += [
+    e.tag,
+    e.datum,
+    e.ortAbfahrt,
+    e.ortAnkunft,
+    e.von,
+    e.bis,
+    stdExcel,
+    weStdExcel,
+    e.pause,
+    nachtStdExcel,
+    spesenClean
+  ].join(";") + "\r\n";
+});
 
   const blob = new Blob([BOM + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
