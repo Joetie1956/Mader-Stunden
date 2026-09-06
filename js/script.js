@@ -100,7 +100,7 @@ function formatMinutes(minuten) {
   const stunden = Math.floor(gesamtMinuten / 60);
   const minutenRest = gesamtMinuten % 60;
 
-  return `${stunden} Std ${String(minutenRest).padStart(2, "0")} Min`;
+  return `${stunden} Std ${String(minutenRest).padStart(2, "0")}`;
 }
 
 function durationToMinutes(value) {
