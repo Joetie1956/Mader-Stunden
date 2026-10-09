@@ -779,7 +779,36 @@ document.addEventListener("DOMContentLoaded", () => {
     datumEl.value = `${yyyy}-${mm}-${dd}`;
   }
   ermittleWochentagName(datumEl?.value);
-  datumEl?.addEventListener("change", () => ermittleWochentagName(datumEl.value));
+  function monatJahrAusDatumSetzen() {
+  if (!datumEl?.value) return;
+
+  const [jahr, monat] = datumEl.value.split("-");
+
+  const monateKurz = [
+    "Jan", "Feb", "Mär", "Apr", "Mai", "Jun",
+    "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"
+  ];
+
+  const monatName = monateKurz[Number(monat) - 1];
+
+  if (monatEl) {
+    monatEl.value = monatName;
+    localStorage.setItem("stundenapp_monat", monatName);
+  }
+
+  if (jahrEl) {
+    jahrEl.value = jahr;
+    localStorage.setItem("stundenapp_jahr", jahr);
+  }
+}
+
+monatJahrAusDatumSetzen();
+
+datumEl?.addEventListener("change", () => {
+  ermittleWochentagName(datumEl.value);
+  monatJahrAusDatumSetzen();
+  loadMonth();
+});
 
   // Urlaub init + speichern
   recalcUrlaubRestAnzeige();
