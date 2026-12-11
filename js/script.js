@@ -277,7 +277,7 @@ function recalcUrlaubRestAnzeige() {
   }
 
   const dates = loadUrlaubDates();
-  const rest = Math.max(0, total - dates.length);
+  const rest = total - dates.length;
   restEl.value = String(rest);
 }
 
